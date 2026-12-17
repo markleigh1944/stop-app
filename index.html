@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pause before eating</title>
+
+<meta name="theme-color" content="#d0142c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f4f4f4);--mute:light-dark(#5c5c5c,#a9a9a9);--line:light-dark(#e4e4e4,#2c2c2c);--card:light-dark(#f5f5f3,#1d1d1d);--red:#d0142c;--red2:#8e0617;--yel:#ffcc00;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:18px max(16px,4vw) 28px}
+h1,h2{font-stretch:112%;font-weight:850;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,7vw,48px)}
+h2{font-size:clamp(26px,5.5vw,36px);margin-bottom:8px}
+p{margin:.4em 0}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.view{display:none;flex:1;flex-direction:column;gap:14px}
+.view.on{display:flex}
+#stop{display:block;margin:6px auto 0;width:min(78vw,340px);aspect-ratio:1;border-radius:24px;transition:transform .12s}
+#stop:active{transform:scale(.97)}
+#stop svg{width:100%;height:100%;display:block}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.link{padding:10px 4px;min-height:44px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.why{border-left:4px solid var(--red);padding:4px 0 4px 12px;font-size:18px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:auto}
+.stats div{background:var(--bg);padding:12px 6px;text-align:center}
+.stats b{display:block;font-size:30px;font-stretch:112%;line-height:1}
+.stats span{font-size:13px;color:var(--mute)}
+.steps{display:flex;gap:6px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--red)}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.scale button{min-height:56px;border-radius:12px;background:var(--card);font-size:22px;font-weight:800;border:2px solid transparent}
+.scale button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips button{min-height:56px;border-radius:12px;background:var(--card);text-align:left;padding:10px 14px;font-weight:650;border:2px solid transparent}
+.chips button span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.chips button[aria-pressed=true]{border-color:var(--red)}
+.go{min-height:56px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:18px;padding:0 20px;width:100%}
+.go:disabled{opacity:.35;cursor:default}
+.alt{min-height:52px;border-radius:14px;background:var(--card);font-weight:700;padding:10px 16px;width:100%;text-align:left}
+.alt span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.bottom{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:10px}
+.ring{position:relative;width:min(44vw,180px);aspect-ratio:1;margin:6px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(44px,11vw,64px);font-weight:850;font-stretch:112%}
+#prompt{font-size:20px;font-weight:650;text-align:center;min-height:3.2em}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.tips{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.tips li{background:var(--card);border-radius:12px;padding:12px 14px}
+.tips li b{display:block}
+.cb{background:var(--yel);color:#141414;border-radius:16px;padding:14px 16px}.cb b{display:block;font-size:22px;font-stretch:112%;line-height:1.15;margin:2px 0 4px}.cb p{margin:0}.cb .link{color:#141414;padding:8px 0 0;min-height:44px}
+.verdict{background:var(--yel);color:#141414;border-radius:14px;padding:14px 16px;font-weight:650}
+.log{list-style:none;padding:0;margin:0}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%}
+.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars i{display:block;height:14px;border-radius:7px;background:var(--red)}
+@media (prefers-reduced-motion:reduce){#stop{transition:none}.ring circle{transition:none!important}}
+</style>
+</head>
+<body>
+<main style="padding-top:max(18px,env(safe-area-inset-top))">
+
+<section class="view on" id="v-home" aria-label="Home">
+  <div class="top"><h1>Pause.</h1><button class="link" id="b-set">Your reason</button></div>
+  <p class="mute">About to eat? Press the button first.</p>
+  <button id="stop" aria-label="I want to eat. Start the pause.">
+    <svg viewBox="0 0 300 300" aria-hidden="true">
+      <defs>
+        <radialGradient id="dome" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ff5a6a"/><stop offset=".55" stop-color="#d0142c"/><stop offset="1" stop-color="#7a0413"/></radialGradient>
+        <linearGradient id="box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd83a"/><stop offset="1" stop-color="#f0b400"/></linearGradient>
+        <path id="arc" d="M150 150 m-112 0 a112 112 0 1 1 224 0"/>
+        <path id="arc2" d="M150 150 m-122 0 a122 122 0 0 0 244 0"/>
+      </defs>
+      <rect x="4" y="8" width="292" height="288" rx="26" fill="#000" opacity=".18"/>
+      <rect x="4" y="4" width="292" height="288" rx="26" fill="url(#box)"/>
+      <rect x="14" y="14" width="272" height="268" rx="20" fill="none" stroke="#c99200" stroke-width="2"/>
+      <circle cx="150" cy="150" r="100" fill="#1a1a1a"/>
+      <text font-family="Archivo,sans-serif" font-weight="800" font-size="19" letter-spacing="1.5" fill="#141414"><textPath href="#arc" startOffset="50%" text-anchor="middle">I WANT TO EAT</textPath></text>
+      <text font-family="Archivo,sans-serif" font-weight="800" font-size="16" letter-spacing="1.5" fill="#141414"><textPath href="#arc2" startOffset="50%" text-anchor="middle">PRESS · STOP · THINK</textPath></text>
+      <ellipse cx="150" cy="168" rx="80" ry="72" fill="#000" opacity=".45"/>
+      <circle cx="150" cy="158" r="80" fill="#5e030e"/>
+      <circle cx="150" cy="150" r="80" fill="url(#dome)"/>
+      <ellipse cx="124" cy="118" rx="34" ry="20" fill="#fff" opacity=".28" transform="rotate(-25 124 118)"/>
+      <text x="150" y="164" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="40" fill="#fff" style="font-stretch:112%">STOP</text>
+    </svg>
+  </button>
+  <p class="why" id="whyShow" hidden></p>
+  <div class="stats" aria-label="Last 7 days">
+    <div><b id="s-n">0</b><span>pauses this week</span></div>
+    <div><b id="s-p">0</b><span>urges that passed</span></div>
+    <div><b id="s-r">–</b><span>pass rate</span></div>
+  </div>
+  <button class="link" id="b-hist" style="align-self:center">History and patterns</button>
+</section>
+
+<section class="view" id="v-hunger" aria-label="Hunger check">
+  <div class="steps"><i class="on"></i><i></i><i></i><i></i></div>
+  <h2>How hungry is your body, really?</h2>
+  <p class="mute">Not your head. Your stomach. Would you eat a plain apple or a chicken salad right now?</p>
+  <div class="scale" id="scale"></div>
+  <div class="legend"><span>1 · not at all</span><span>10 · starving</span></div>
+  <p id="hungerNote" class="mute"></p>
+  <div class="bottom"><button class="go" id="h-next" disabled>Next</button><button class="link" data-home>Cancel</button></div>
+</section>
+
+<section class="view" id="v-why" aria-label="What is driving it">
+  <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <h2>What's really driving this?</h2>
+  <p class="mute">Be honest. Pick the one that fits best.</p>
+  <div class="chips" id="chips"></div>
+  <label for="food" class="small mute">What exactly do you want to eat? (optional)</label>
+  <input type="text" id="food" placeholder="e.g. biscuits from the pantry" autocomplete="off">
+  <div class="bottom"><button class="go" id="w-next" disabled>Start the 2-minute wait</button><button class="link" id="w-back">Back</button></div>
+</section>
+
+<section class="view" id="v-wait" aria-label="Two minute wait">
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  <h2>Can you wait 2 minutes?</h2>
+  <div class="cb"><span class="small">Your circuit breaker — do this now</span><b id="cbT"></b><p id="cbD"></p><button class="link" id="cbNext">Give me a different one</button></div>
+  <div class="ring">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arcT" cx="50" cy="50" r="45" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="0" style="transition:stroke-dashoffset 1s linear"/></svg>
+    <div class="t" id="clock">2:00</div>
+  </div>
+  <p id="prompt"></p>
+  <div class="bottom"><button class="go" id="t-done" disabled>Waiting…</button><button class="link" id="t-skip">I can't wait — skip</button></div>
+</section>
+
+<section class="view" id="v-plan" aria-label="Your options">
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <h2 id="p-title">You made it. Now decide.</h2>
+  <p class="verdict" id="verdict"></p>
+  <ul class="tips" id="tips"></ul>
+  <p class="small mute">What will you do?</p>
+  <div class="bottom" style="margin-top:0">
+    <button class="alt" data-out="passed">The urge has passed<span>I'm not eating now. Well done.</span></button>
+    <button class="alt" data-out="mindful">I'll have a small, planned amount<span>On a plate, sitting down, no screen. Then stop.</span></button>
+    <button class="alt" data-out="meal">I'm genuinely hungry — proper meal<span>Protein and veg first. Eat slowly.</span></button>
+  </div>
+</section>
+
+<section class="view" id="v-done" aria-label="Done">
+  <h2 id="d-title">Logged.</h2>
+  <p id="d-msg" style="font-size:19px"></p>
+  <p class="why" id="whyShow2" hidden></p>
+  <div class="bottom"><button class="go" data-home>Back to the button</button></div>
+</section>
+
+<section class="view" id="v-hist" aria-label="History">
+  <div class="top"><h2>Your patterns</h2><button class="link" data-home>Close</button></div>
+  <p class="mute small" id="h-sum"></p>
+  <div class="bars" id="bars"></div>
+  <ul class="log" id="log"></ul>
+  <p class="mute small" id="store"></p>
+</section>
+
+<section class="view" id="v-set" aria-label="Your reason">
+  <div class="top"><h2>Your reason</h2><button class="link" data-home>Close</button></div>
+  <p class="mute">Why do you want to stop eating on autopilot? Write it in your own words. You'll see it every time you press the button.</p>
+  <textarea id="whyIn" placeholder="e.g. I want to keep up with the kids and feel good in my clothes."></textarea>
+  <div class="bottom"><button class="go" id="s-save">Save</button></div>
+</section>
+
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TRIG=[
+ {k:'bored',l:'Bored',s:'Nothing to do'},
+ {k:'stress',l:'Stressed or upset',s:'Need comfort'},
+ {k:'tired',l:'Tired',s:'Low energy'},
+ {k:'habit',l:'Habit',s:'It’s there / that time'},
+ {k:'reward',l:'Reward',s:'I deserve it'},
+ {k:'social',l:'Others eating',s:'Social pressure'},
+ {k:'thirst',l:'Maybe thirsty',s:'Haven’t drunk much'},
+ {k:'hungry',l:'Actually hungry',s:'Body needs food'}];
+const TIPS={
+ bored:[['Boredom isn’t hunger','Food fills time for five minutes, then you’re bored and full.'],['Do one thing for 5 minutes','Walk around the block, text a friend, tidy one surface, step outside.'],['Change rooms','Get out of the kitchen. Distance kills a lot of cravings.']],
+ stress:[['Food won’t fix the feeling','The stress is still there after the last bite, plus guilt.'],['Ten slow breaths','In for 4, out for 6. It lowers your heart rate.'],['Name it','Write one line: what is actually bothering you right now?']],
+ tired:[['Tired brains crave sugar','It’s a fake energy signal, not hunger.'],['Cold water and fresh air','A full glass, then two minutes outside.'],['Rest instead','Lie down for 10 minutes, or go to bed earlier tonight.']],
+ habit:[['Break the loop','Notice the cue: time of day, the pantry, the TV. That’s the habit, not hunger.'],['Brush your teeth','Mint makes food taste wrong and signals “kitchen closed”.'],['Out of sight','Put it back in the cupboard, away from eye level.']],
+ reward:[['Reward without food','An episode, a hot shower, a call with someone, something you’ve wanted to buy.'],['You’ll feel better tomorrow','The real reward is waking up proud of today.']],
+ social:[['You can join without eating','Hold a drink. Talk more, eat less.'],['Decide one plate','Choose your portion before you start, then stop.']],
+ thirst:[['Drink 500 ml of water now','Thirst often feels like hunger.'],['Wait 10 more minutes','If you’re still hungry after that, eat something proper.']],
+ hungry:[['Real hunger is allowed','Eat — just do it on purpose.'],['Build a proper plate','Protein and vegetables first, then carbs. On a plate, sitting down.'],['Slow down','Put the fork down between bites. Stop at “satisfied”, not “full”.']]};
+let S={v:'home',h:0,t:'',food:'',end:0};
+const CB=[
+ ['Walk outside for 2 minutes','Shoes on, out the door, to the end of the street and back. Leave your phone and wallet behind.'],
+ ['Sit outside and breathe','Find a seat away from the kitchen. Breathe in for 4, hold for 2, out for 6. Keep going until the timer ends.'],
+ ['Leave the kitchen','Go to another room and shut the door behind you. Cravings are strongest where the food is.'],
+ ['Drink a big glass of water, slowly','Sip the whole glass over the two minutes. Notice how your stomach feels afterwards.'],
+ ['Ten push-ups or 20 squats','Or march on the spot. Moving changes the chemistry of a craving.'],
+ ['Read your reason out loud','Then answer honestly: does this food help that, or work against it?'],
+ ['Brush your teeth','Mint makes most food taste wrong and tells your brain the kitchen is closed.'],
+ ['Text or call someone','Not about food. Just ask how their day is going.'],
+ ['Write it down','On paper: what you want, how you feel, and what happened just before the urge.'],
+ ['The challenge','Somewhere a version of you is two kilos lighter. They felt exactly this urge and waited it out. Wait like they did.'],
+ ['Count it out','Name 5 things you can see, 4 you can hear, 3 you can touch, 2 you can smell and 1 thing you’re grateful for.'],
+ ['Open a window and stand in the air','Ten deep breaths of fresh air. Feel your feet on the floor.']];
+let cbI=-1;
+function nextCB(){let i;do{i=Math.floor(Math.random()*CB.length)}while(i===cbI&&CB.length>1);cbI=i;S.cb=i;
+ const [a,b]=CB[i];$('cbT').textContent=a;$('cbD').textContent=a.startsWith('Read your reason')&&why?`“${why}” — ${b}`:b;snap();}
+const PROMPTS=['Drink a full glass of water.','Breathe in for 4… out for 6.','What are you actually feeling right now?','Picture yourself 20 minutes after eating it. Better or worse?','You have survived every craving you’ve ever had.','Almost there. The wave is already falling.'];
+const OUT={passed:{c:'var(--ok)',l:'Urge passed'},mindful:{c:'var(--yel)',l:'Small, planned'},meal:{c:'var(--red)',l:'Proper meal'}};
+
+let why='',log=[],timer=null;
+
+const show=v=>{S.v=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));scrollTo(0,0);snap();};
+const snap=()=>{try{sessionStorage.setItem('pause-state',JSON.stringify({...S,food:$('food').value}))}catch(e){}};
+
+$('scale').innerHTML=Array.from({length:10},(_,i)=>`<button data-h="${i+1}" aria-pressed="false">${i+1}</button>`).join('');
+$('chips').innerHTML=TRIG.map(t=>`<button data-t="${t.k}" aria-pressed="false">${t.l}<span>${t.s}</span></button>`).join('');
+
+const paintH=()=>{document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===S.h));$('h-next').disabled=!S.h;
+ $('hungerNote').textContent=!S.h?'':S.h<=3?'That’s not hunger. Something else is asking for food.':S.h<=6?'Peckish at most. Worth checking what’s behind it.':'Real hunger. Still worth a 2-minute pause so you choose well.';};
+const paintT=()=>{document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.t));$('w-next').disabled=!S.t;};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.h){S.h=+b.dataset.h;paintH();snap();}
+ if(b.dataset.t){S.t=b.dataset.t;paintT();snap();}
+ if(b.dataset.out)finish(b.dataset.out);
+ if('home' in b.dataset){stopT();renderHome();show('home');}
+});
+$('stop').onclick=()=>{S={v:'hunger',h:0,t:'',food:'',end:0};$('food').value='';paintH();paintT();show('hunger');};
+$('h-next').onclick=()=>show('why');
+$('w-back').onclick=()=>show('hunger');
+$('w-next').onclick=()=>{S.food=$('food').value.trim();S.end=Date.now()+120000;nextCB();startT();show('wait');};
+$('cbNext').onclick=nextCB;
+$('t-skip').onclick=()=>{stopT();plan(true);};
+$('t-done').onclick=()=>{stopT();plan(false);};
+$('b-set').onclick=()=>{$('whyIn').value=why;show('set');};
+$('b-hist').onclick=()=>{renderHist();show('hist');};
+$('s-save').onclick=async()=>{why=$('whyIn').value.trim();await saveWhy();renderHome();show('home');};
+
+function startT(){stopT();tick();timer=setInterval(tick,1000);}
+function stopT(){clearInterval(timer);timer=null;}
+function tick(){
+ const left=Math.max(0,Math.ceil((S.end-Date.now())/1000));
+ $('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ $('arcT').style.strokeDashoffset=(282.7*(1-left/120)).toFixed(1);
+ $('prompt').textContent=PROMPTS[Math.min(PROMPTS.length-1,Math.floor((120-left)/20))];
+ const d=$('t-done');d.disabled=left>0;d.textContent=left>0?'Waiting…':'Done — what now?';
+ if(!left)stopT();
+}
+function plan(skipped){
+ $('p-title').textContent=skipped?'Okay. Before you eat, read this.':'You made it. Now decide.';
+ const f=S.food?`“${S.food}”`:'that food';
+ $('verdict').textContent=S.h<=3?`Hunger ${S.h}/10. Your body isn’t asking for ${f}. This is ${TRIG.find(t=>t.k===S.t).l.toLowerCase()} talking.`:S.h<=6?`Hunger ${S.h}/10. If you eat, make it small and planned — not ${f} straight from the packet.`:`Hunger ${S.h}/10. You need food. Make it a proper meal rather than ${f}.`;
+ $('tips').innerHTML=TIPS[S.t].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
+ S.skipped=skipped;show('plan');
+}
+async function finish(out){
+ const n=new Date(),e={ts:n.getTime(),hunger:S.h,trigger:S.t,outcome:out,food:S.food,skipped:!!S.skipped};
+ log.unshift(e);await saveEntry(e);
+ $('d-title').textContent=out==='passed'?'Urge beaten.':'Logged. Eat on purpose.';
+ const p=log.filter(x=>x.outcome==='passed').length;
+ $('d-msg').textContent=out==='passed'?`That’s ${p} urge${p===1?'':'s'} you’ve let pass. Each one makes the next easier.`:out==='mindful'?'Serve it, sit down, taste every bite. When it’s gone, you’re done — no second helping.':'Good. Sit down, eat slowly and stop at satisfied.';
+ $('whyShow2').hidden=!why;$('whyShow2').textContent=why;
+ show('done');
+}
+
+const week=()=>log.filter(x=>x.ts>Date.now()-7*864e5);
+function renderHome(){
+ const w=week(),p=w.filter(x=>x.outcome==='passed').length;
+ $('s-n').textContent=w.length;$('s-p').textContent=p;$('s-r').textContent=w.length?Math.round(100*p/w.length)+'%':'–';
+ $('whyShow').hidden=!why;$('whyShow').textContent=why;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderHist(){
+ const p=log.filter(x=>x.outcome==='passed').length;
+ $('h-sum').textContent=log.length?`${log.length} pauses in total. ${p} urges passed without eating.`:'No pauses yet. Press the button next time you head for the kitchen.';
+ const c={};log.forEach(x=>c[x.trigger]=(c[x.trigger]||0)+1);const mx=Math.max(1,...Object.values(c));
+ $('bars').innerHTML=TRIG.filter(t=>c[t.k]).sort((a,b)=>c[b.k]-c[a.k]).map(t=>`<div><span>${t.l}</span><i style="width:${100*c[t.k]/mx}%"></i><span>${c[t.k]}</span></div>`).join('');
+ $('log').innerHTML=log.slice(0,60).map(x=>{const d=new Date(x.ts),t=TRIG.find(t=>t.k===x.trigger),o=OUT[x.outcome]||OUT.passed;
+  return `<li><span class="dot" style="background:${o.c}"></span><span><b>${esc(t?t.l:x.trigger)}</b> · hunger ${esc(x.hunger)}/10${x.food?' · '+esc(x.food):''}<br><span class="small mute">${o.l}</span></span><span class="small mute">${d.toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span></li>`}).join('');
+ $('store').textContent='Saved on this phone only.';
+}
+
+// storage: this phone only
+const LS='pause-log-v1',LW='pause-why-v1';
+function lsLoad(){try{log=JSON.parse(localStorage.getItem(LS)||'[]');why=localStorage.getItem(LW)||'';}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(log.slice(0,500)));localStorage.setItem(LW,why);}catch(e){}}
+async function saveEntry(e){lsSave();}
+async function saveWhy(){lsSave();}
+
+function start(d){
+ lsLoad();
+ if(d&&d.v){S={...S,...d};$('food').value=d.food||'';paintH();paintT();
+  if(S.v==='wait'){if(d.cb>=0&&CB[d.cb]){cbI=d.cb-0;const [a,b]=CB[cbI];$('cbT').textContent=a;$('cbD').textContent=b;}else nextCB();startT();}
+  if(S.v==='plan'&&S.t){plan(!!S.skipped);}
+  else if(['hunger','why','wait'].includes(S.v))show(S.v);
+ }
+ renderHome();
+}
+let d0={};try{d0=JSON.parse(sessionStorage.getItem('pause-state')||'{}')}catch(e){}
+start(d0);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
