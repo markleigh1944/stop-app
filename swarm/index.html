@@ -20,6 +20,9 @@ canvas{display:block;width:100vw;height:100dvh}
 #ui .big{font-size:22px;color:#fff}
 #go{font:inherit;font-size:22px;letter-spacing:.1em;color:#0b0d1a;background:#ffd23f;border:0;border-radius:14px;padding:16px 40px;margin-top:8px;cursor:pointer}
 #go:active{transform:scale(.96)}
+#inst{font:inherit;font-size:16px;letter-spacing:.08em;color:#ffd23f;background:none;border:2px solid #ffd23f;border-radius:12px;padding:12px 24px;cursor:pointer}
+#how{font-size:14px;color:#8a90b8!important}
+[hidden]{display:none!important}
 #go:focus-visible,.icon:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .icon{position:fixed;top:6px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#eef;font:inherit;font-size:18px;cursor:pointer}
 #pause{right:8px}#mute{right:58px}
@@ -34,6 +37,8 @@ canvas{display:block;width:100vw;height:100dvh}
   <p id="msg">Drag anywhere to steer. While your finger is down you keep firing. Hide behind the shields.</p>
   <p class="big" id="best"></p>
   <button id="go">PLAY</button>
+  <button id="inst" hidden>INSTALL APP</button>
+  <p id="how" hidden></p>
 </div>
 <script>
 (()=>{
@@ -216,6 +221,13 @@ addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '&&state!=='play'&&
 addEventListener('keyup',e=>{keys[e.key]=false});
 
 resize();show(msg.textContent,'PLAY');requestAnimationFrame(loop);
+// install: a button when Chrome offers it, otherwise how-to text
+const inst=document.getElementById('inst'),how=document.getElementById('how');let deferred=null;
+const installed=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!installed){how.hidden=false;how.textContent=/iPhone|iPad/.test(navigator.userAgent)?'To keep it as an app: tap Share, then Add to Home Screen.':'To keep it as an app: tap the ⋮ menu, then Add to Home screen (or Install app).'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.hidden=false;how.hidden=true});
+inst.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;inst.hidden=true};
+addEventListener('appinstalled',()=>{inst.hidden=true;how.hidden=true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
